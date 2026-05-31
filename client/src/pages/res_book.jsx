@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../api";
 import Swal from "sweetalert2";
 import "../pagescss/res_book.css"; 
 import BookReservationModal from "../Modals/book_reservation_modal.jsx";
@@ -64,18 +64,18 @@ function ResBook() {
         try {
           const parsed = JSON.parse(cached);
           setData(parsed);
-          // default to showing only available rooms
-          setFilteredData(parsed.filter(r => r.room_status === 'available'));
+          // show all rooms on initial load
+          setFilteredData(parsed);
         } catch (e) {
           console.warn('roomsCache parse error', e);
         }
       }
 
-      axios.get('http://localhost:3001/get_rooms')
+      api.get('/get_rooms')
         .then((res) => {
           setData(res.data);
-          // default to showing only available rooms
-          setFilteredData(res.data.filter(r => r.room_status === 'available'));
+          // show all rooms, users can see status
+          setFilteredData(res.data);
           try { localStorage.setItem('roomsCache', JSON.stringify(res.data)); } catch (e) { console.warn('roomsCache set error', e); }
         })
         .catch((err) => console.error("Error sa pagkuha sang data: ", err))
@@ -90,7 +90,7 @@ function ResBook() {
     }, []);
 
     const checkAvailability = () => {
-        let filtered = data.filter(room => room.room_status === 'available');
+        let filtered = data;
         
         if (roomType) {
             filtered = filtered.filter(room => room.room_type?.toLowerCase() === roomType.toLowerCase());
@@ -253,10 +253,14 @@ function ResBook() {
             </div>
           ) : (
             <div className="booking-results-grid">
-              {filteredData.map((room) => (
+              {filteredData.map((room) => {
+                const imageUrl = room.room_image?.startsWith('http') || room.room_image?.startsWith('data:')
+                  ? room.room_image
+                  : `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001'}${room.room_image}`;
+                return (
                     <div className="booking-room-card" key={room.id}>
                       <div className="booking-room-card-img">
-                        <img src={room.room_image} alt={room.room_name} />
+                        <img src={imageUrl} alt={room.room_name} />
                         <span className="booking-room-badge">{room.room_status}</span>
                         {room.room_type?.toLowerCase() !== 'event' && (
                             <span className="booking-room-rating">Room : {room.room_number}</span>
@@ -274,8 +278,9 @@ function ResBook() {
                         </div>
                       </div>
                     </div>
-                  )) }
-                </div>
+                  );
+              })}
+            </div>
               )}
         </div>
       </section>

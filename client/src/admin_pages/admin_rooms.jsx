@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
+import api from "../api";
 import Swal from 'sweetalert2';
 import AddRoomModal from "../Modals/add_room_modals";
 import EditRoomModal from "../Modals/update_room-modal";
@@ -25,9 +25,23 @@ function AdminRooms() {
       });
 
     const isAdmin = adminData.role?.toString().toLowerCase() === 'admin';
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '';
+
+    const resolveRoomImage = (imagePath) => {
+        if (!imagePath) return '';
+        if (
+            imagePath.startsWith('http://') ||
+            imagePath.startsWith('https://') ||
+            imagePath.startsWith('//') ||
+            imagePath.startsWith('data:')
+        ) {
+            return imagePath;
+        }
+        return `${apiBaseUrl}${imagePath}`;
+    };
 
     const fetchData = () => {
-        axios.get("http://localhost:3001/get_rooms")
+        api.get("/get_rooms")
             .then((res) => setData(res.data))
             .catch((err) => console.error("Error sa pagkuha sang data:", err));
     };
@@ -59,7 +73,7 @@ function AdminRooms() {
             cancelButtonText: 'Cancel'
         }).then((result) => {
             if (result.isConfirmed) {
-                axios.delete(`http://localhost:3001/delete_room/${roomId}`)
+                api.delete(`/delete_room/${roomId}`)
                     .then((res) => {
                         console.log("Deleted:", res.data);
                         setData((prev) => prev.filter((room) => room.id !== roomId));
@@ -153,7 +167,7 @@ function AdminRooms() {
                         {data.map((room, index) => (
                             <div className="rooms-stat-card" key={room.id ?? index}>
                                 <div className="rooms-room-card-img">
-                                    <img src={room.room_image} alt={room.room_name} />
+                                    <img src={resolveRoomImage(room.room_image)} alt={room.room_name} />
                                     <span className="rooms-room-badge">{room.room_type}</span>
                                     {room.room_type?.toLowerCase() !== 'event' && (
                                         <span className="rooms-room-rating">Room : {room.room_number}</span>

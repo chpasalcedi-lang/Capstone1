@@ -1,22 +1,48 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../api";
 import "../admincss/admin_profile.css";
 
 function AdminProfile() {
     const navigate = useNavigate();
-    const [adminData, setAdminData] = useState(() => {
-        const storedUser = localStorage.getItem('adminUser');
-        if (storedUser) {
-            const parsed = JSON.parse(storedUser);
-            return {
-                name: parsed.name || parsed.username || parsed.email,
-                email: parsed.email,
-                role: parsed.role,
-            };
+    const [adminData, setAdminData] = useState({ name: '?', email: '?', role: '?' });
+
+    // Read localStorage once; if missing, fetch available admin accounts and pick the first
+    useEffect(() => {
+        const stored = localStorage.getItem('adminUser');
+        if (stored) {
+            try {
+                const parsed = JSON.parse(stored);
+                setAdminData({
+                    name: parsed.name || parsed.username || parsed.email || '?',
+                    email: parsed.email || '?',
+                    role: parsed.role || '?',
+                });
+                return; // we have data, no need to fetch
+            } catch (err) {
+                console.warn('Failed to parse adminUser from localStorage', err);
+            }
         }
-        return { name: "?", email: "?", role: "?" };
-    });
+
+        let cancelled = false;
+        async function fetchFirstAdmin() {
+            try {
+                const res = await api.get('/get_user_accounts');
+                const accounts = res.data || [];
+                if (accounts.length === 0) return;
+                const first = accounts[0];
+                if (!cancelled) {
+                    setAdminData({ name: first.name || '?', email: first.email || '?', role: first.role || '?' });
+                    try { localStorage.setItem('adminUser', JSON.stringify(first)); } catch { /* ignore */ }
+                }
+            } catch (err) {
+                console.error('Failed to fetch admin accounts for profile:', err);
+            }
+        }
+
+        fetchFirstAdmin();
+        return () => { cancelled = true; };
+    }, []);
     const [editMode, setEditMode] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
     // live sales totals
@@ -38,8 +64,8 @@ function AdminProfile() {
         const fetchSales = async () => {
             try {
                 const [guestRes, bookingRes] = await Promise.all([
-                    axios.get("http://localhost:3001/get_guest_arrivals"),
-                    axios.get("http://localhost:3001/get_reservations")
+                    api.get("/get_guest_arrivals"),
+                    api.get("/get_reservations")
                 ]);
 
                 const guests = guestRes.data || [];
@@ -147,7 +173,7 @@ function AdminProfile() {
                                         <h1>System admin</h1>
                                         <p className="admin-status ">{adminData.role}</p>
                                     </div>
-                                    <div className="dasboard-admin-profile">{adminData.name.charAt(0).toUpperCase()}</div>
+                                    <div className="dasboard-admin-profile">{(adminData?.name?.charAt(0) || '?').toUpperCase()}</div>
                                 </Link>
                             </div>
                       </ul>
@@ -173,7 +199,7 @@ function AdminProfile() {
                             <h1>System admin</h1>
                             <p className="admin-status">{adminData.role}</p>
                             </div>
-                            <div className="dasboard-admin-profile">{adminData.name.charAt(0).toUpperCase()}</div>
+                            <div className="dasboard-admin-profile">{(adminData?.name?.charAt(0) || '?').toUpperCase()}</div>
                         </Link>
                     </div>
                 </ul>
@@ -223,14 +249,14 @@ function AdminProfile() {
                                 <>
                                     <div className="admin-profile-card-img">
                                         <div className="admin-profile-avatar">
-                                            {adminData.name.charAt(0).toUpperCase()}
+                                            {(adminData?.name?.charAt(0) || '?').toUpperCase()}
                                         </div>
                                     </div>
                                     <div className="admin-profile-card-body">
-                                        <h2>{adminData.name}</h2>
-                                        <p className="admin-profile-role">{adminData.role}</p>
+                                        <h2>{adminData.name || 'Admin'}</h2>
+                                        <p className="admin-profile-role">{adminData.role || 'Administrator'}</p>
                                         <p>Email:
-                                            <span>{adminData.email}</span>
+                                            <span>{adminData.email || '—'}</span>
                                         </p>
                                     </div>
                                 </>

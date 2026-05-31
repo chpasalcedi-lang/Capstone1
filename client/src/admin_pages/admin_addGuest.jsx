@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
+import api from "../api";
 import Swal from 'sweetalert2';
 import "../admincss/admin_addguest.css";
 import AdminWalkinModal from '../Modals/walkin_reresvation_modal';
@@ -66,7 +66,7 @@ function AdminAddGuest() {
     };
 
     try {
-      await axios.post('http://localhost:3001/add_guest_arrival', payload);
+      await api.post('/add_guest_arrival', payload);
       Swal.fire({
         icon: 'success',
         title: 'Guest added',
@@ -79,7 +79,7 @@ function AdminAddGuest() {
       Swal.fire({
         icon: 'error',
         title: 'Add failed',
-        text: `${errorMsg}. Make sure server is running on http://localhost:3001/add_guest_arrival`,
+        text: `${errorMsg}. Make sure server is running on /add_guest_arrival`,
       });
     }
   };

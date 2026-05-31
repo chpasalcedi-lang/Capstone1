@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from "../api";
+import Swal from 'sweetalert2';
 import '../Modalscss/Edit_booking_modal.css';
 
 function EditBookingModal({ show, onClose, booking, onUpdate }) {
@@ -16,7 +17,6 @@ function EditBookingModal({ show, onClose, booking, onUpdate }) {
         room_number: '',
     });
     const [rooms, setRooms] = useState([]);
-    const [statusMessage, setStatusMessage] = useState('');
 
     useEffect(() => {
         if (booking) {
@@ -35,7 +35,7 @@ function EditBookingModal({ show, onClose, booking, onUpdate }) {
     }, [booking]);
 
     useEffect(() => {
-        axios.get("http://localhost:3001/get_rooms")
+        api.get("/get_rooms")
             .then((res) => {
                 setRooms(res.data);
             })
@@ -45,7 +45,6 @@ function EditBookingModal({ show, onClose, booking, onUpdate }) {
     }, []);
 
     const handleCancel = () => {
-        setStatusMessage("");
         onClose();
     };
 
@@ -63,30 +62,50 @@ function EditBookingModal({ show, onClose, booking, onUpdate }) {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        setStatusMessage("Updating reservation...");
 
         const selectedRoom = rooms.find(room => String(room.room_number) === String(values.room_number));
         if (!selectedRoom) {
-            setStatusMessage("Room number not found!");
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Please select a valid room.'
+            });
             return;
         }
 
-        axios
-            .post(`http://localhost:3001/update_reservation/${booking.id}`, {
-                ...values,
-                room_id: selectedRoom.id,
-            })
-            .then((res) => {
-                console.log("Success:", res.data);
-                setStatusMessage("Reservation updated successfully!");
+        // Prepare payload - exclude room_number, include room_id
+        const payload = {
+            first_name: values.first_name,
+            last_name: values.last_name,
+            num_guests: values.num_guests,
+            phone_number: values.phone_number,
+            email: values.email,
+            check_in_date: values.check_in_date,
+            check_out_date: values.check_out_date,
+            notes: values.notes,
+            room_id: selectedRoom.id,
+        };
+
+        api
+            .post(`/update_reservation/${booking.id}`, payload)
+            .then(() => {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Success',
+                    text: 'Reservation updated successfully.'
+                });
                 onUpdate();
                 setTimeout(() => {
                     onClose();
-                }, 2000);
+                }, 1500);
             })
             .catch((err) => {
                 console.error("Error updating:", err);
-                setStatusMessage("Error updating reservation!");
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Failed',
+                    text: 'Failed to update reservation. Please try again.'
+                });
             });
     };
 
@@ -155,9 +174,6 @@ function EditBookingModal({ show, onClose, booking, onUpdate }) {
                     <div className="edit-booking-modal-footer">
                         <button type="button" className="edit-booking-btn-cancel" onClick={handleCancel}>Cancel</button>
                         <button type="submit" className="edit-booking-btn-save" onClick={handleSubmit}>Update Reservation</button>
-                        {statusMessage && (
-                          <p className="edit-booking-status-message">{statusMessage}</p>
-                        )}
                     </div>
                 </div>
             </div>

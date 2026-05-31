@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
+import api from "../api";
 import Swal from "sweetalert2";
 import "../admincss/admin_dashboard.css";
 import AdminWalkinModal from '../Modals/walkin_reresvation_modal';
 
 function AdminDashboard() {
   const [stats, setStats] = useState({
+    total_revenue: 0,
+    todays_sales: 0,
+    booking_sales: 0,
     total_rooms: 0,
     todays_checkins: 0,
     pending_bookings: 0,
-    total_guests: 0,
-    total_revenue: 0,
-    todays_sales: 0,
-    booking_sales: 0
+    total_guests: 0
   });
   const [loading, setLoading] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -30,24 +30,93 @@ function AdminDashboard() {
       return { name: "?", role: "?" };
     });
 
+  const fetchStats = async () => {
+    setLoading(true);
+
+    try {
+      const [guestRes, bookingRes, roomRes] = await Promise.all([
+        api.get("/get_guest_arrivals"),
+        api.get("/get_reservations"),
+        api.get("/get_rooms")
+      ]);
+
+      const guestData = guestRes.data || [];
+      const bookingData = bookingRes.data || [];
+      const roomData = roomRes.data || [];
+
+      const today = new Date().toISOString().split("T")[0];
+
+      const guestRevenue = guestData.reduce((sum, guest) => {
+        return sum + Number(guest.total_price || 0);
+      }, 0);
+
+      const todaysSales = guestData.reduce((sum, guest) => {
+        const guestDate = guest.created_at
+          ? new Date(guest.created_at).toISOString().split("T")[0]
+          : null;
+
+        if (guestDate === today) {
+          return sum + Number(guest.total_price || 0);
+        }
+
+        return sum;
+      }, 0);
+
+      let bookingRevenue = 0;
+
+      bookingData.forEach((booking) => {
+        if ((booking.res_status || "").toLowerCase() === "confirmed") {
+          const checkIn = new Date(booking.check_in_date);
+          const checkOut = new Date(booking.check_out_date);
+
+          const nights =
+            checkOut > checkIn
+              ? Math.max(
+                  1,
+                  Math.ceil((checkOut - checkIn) / 86400000)
+                )
+              : 1;
+
+          bookingRevenue += Number(booking.room_price || 0) * nights;
+        }
+      });
+
+      const todaysCheckins = guestData.filter((guest) => {
+        const checkinDate = guest.check_in_date
+          ? new Date(guest.check_in_date).toISOString().split("T")[0]
+          : null;
+
+        return checkinDate === today;
+      }).length;
+
+      const pendingBookings = bookingData.filter(
+        (booking) =>
+          (booking.res_status || "").toLowerCase() === "pending"
+      ).length;
+
+      setStats({
+        total_revenue: guestRevenue + bookingRevenue,
+        todays_sales: todaysSales,
+        booking_sales: bookingRevenue,
+        total_rooms: roomData.length,
+        todays_checkins: todaysCheckins,
+        pending_bookings: pendingBookings,
+        total_guests: guestData.length
+      });
+    } catch (err) {
+      console.error("Error fetching dashboard stats:", err);
+      Swal.fire({
+        icon: "error",
+        title: "Failed",
+        text: "Failed to fetch dashboard statistics."
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const res = await axios.get('http://localhost:3001/get_dashboard_stats');
-        console.log("Fetched dashboard stats:", res.data);
-        setStats(res.data);
-      } catch (err) {
-        console.error("Error fetching dashboard stats:", err);
-        Swal.fire({ icon: 'error', title: 'Failed', text: 'Failed to fetch dashboard statistics. Please check the server connection.' });
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchStats();
-
-    const interval = setInterval(fetchStats, 5000);
 
     const handleStorageChange = (e) => {
       if (e.key === 'dashboardRefreshTrigger') {
@@ -58,11 +127,10 @@ function AdminDashboard() {
     window.addEventListener('storage', handleStorageChange);
 
     return () => {
-      clearInterval(interval);
       window.removeEventListener('storage', handleStorageChange);
     };
   }, []);
-  
+
   const formatCurrency = (amount = 0) => {
     const value = Number(amount || 0);
     return `₱${value.toLocaleString()}`;

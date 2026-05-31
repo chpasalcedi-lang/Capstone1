@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
+import api from "../api";
 import Swal from 'sweetalert2';
 import "../Modalscss/add_room_modal.css";
 
@@ -25,22 +25,29 @@ function AddRoomModal({ showModal, setShowModal, refreshData }) {
         }
     };
 
+    const resetForm = () => {
+        setValues({
+            room_name: "",
+            room_number: "",
+            room_price: "",
+            room_image: "",
+            room_type: "",
+            room_status: "",
+            room_label: ""
+        });
+        const fileInput = document.querySelector('input[name="room_image"]');
+        if (fileInput) fileInput.value = "";
+    };
+
     const handleSubmit = (e) => {
         e.preventDefault();
-        axios.post('http://localhost:3001/add_rooms', values)
+        api.post('/add_rooms', values)
             .then((res) => {
                 console.log("Success: ", res.data);
-                setShowModal(false);
-                setValues({
-                    room_name: "",
-                    room_number: "",
-                    room_price: "",
-                    room_image: "",
-                    room_type: "",
-                    room_status: "",
-                    room_label: ""
-                });
+                Swal.fire({ icon: 'success', title: 'Success', text: 'Room added successfully!' });
+                resetForm();
                 refreshData();
+                setShowModal(false);
             })
             .catch((err) => {
                 console.error("Error sa pag-save: ", err);
@@ -65,17 +72,17 @@ function AddRoomModal({ showModal, setShowModal, refreshData }) {
                             <div className="add-room-form-row">
                                 <div className="add-room-form-group">
                                     <label>Room Name</label>
-                                    <input type="text" name="room_name" required onChange={(e) => setValues({ ...values, room_name: e.target.value })} placeholder="e.g. Double/Family" />
+                                    <input type="text" name="room_name" value={values.room_name} required onChange={(e) => setValues({ ...values, room_name: e.target.value })} placeholder="e.g. Double/Family" />
                                 </div>
                                 <div className="add-room-form-group">
                                     <label>Room Number</label>
-                                    <input type="number" name="room_number" required onChange={(e) => setValues({ ...values, room_number: e.target.value })} placeholder="e.g. 101" />
+                                    <input type="number" name="room_number" value={values.room_number} required onChange={(e) => setValues({ ...values, room_number: e.target.value })} placeholder="e.g. 101" />
                                 </div>
                             </div>
                             <div className="add-room-form-row">
                                 <div className="add-room-form-group">
                                     <label>Price</label>
-                                    <input type="text" name="room_price" required onChange={(e) => setValues({ ...values, room_price: e.target.value })} placeholder="e.g. 5000" />
+                                    <input type="text" name="room_price" value={values.room_price} required onChange={(e) => setValues({ ...values, room_price: e.target.value })} placeholder="e.g. 5000" />
                                 </div>
                                 <div className="add-room-form-group">
                                     <label>Image</label>
@@ -85,7 +92,7 @@ function AddRoomModal({ showModal, setShowModal, refreshData }) {
                             <div className="add-room-form-row">
                                 <div className="add-room-form-group">
                                     <label>Room Type</label>
-                                    <select name="room_type" required onChange={(e) => setValues({ ...values, room_type: e.target.value })}>
+                                    <select name="room_type" value={values.room_type} required onChange={(e) => setValues({ ...values, room_type: e.target.value })}>
                                         <option value="">-- choose --</option>
                                         <option value="family">Family</option>
                                         <option value="double">Double</option>
@@ -94,7 +101,7 @@ function AddRoomModal({ showModal, setShowModal, refreshData }) {
                                 </div>
                                 <div className="add-room-form-group">
                                     <label>Room Status</label>
-                                    <select name="room_status" required onChange={(e) => setValues({ ...values, room_status: e.target.value })}>
+                                    <select name="room_status" value={values.room_status} required onChange={(e) => setValues({ ...values, room_status: e.target.value })}>
                                         <option value="">-- choose --</option>
                                         <option value="available">Available</option>
                                         <option value="occupied">Occupied</option>
@@ -104,7 +111,7 @@ function AddRoomModal({ showModal, setShowModal, refreshData }) {
                             </div>
                             <div className="add-room-form-group">
                                 <label>Room Label</label>
-                                <textarea name="room_label" rows="3" required onChange={(e) => setValues({ ...values, room_label: e.target.value })} placeholder="..."></textarea>
+                                <textarea name="room_label" value={values.room_label} rows="3" required onChange={(e) => setValues({ ...values, room_label: e.target.value })} placeholder="..."></textarea>
                             </div>
                         </form>
                     </div>

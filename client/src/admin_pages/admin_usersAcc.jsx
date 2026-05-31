@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import api from "../api";
 import Swal from "sweetalert2";
 import "../admincss/admin_usersAcc.css";
 import AddAccountModal from '../Modals/add_acc_modal';
@@ -34,7 +35,7 @@ function AdminUsersAcc() {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const res = await axios.get("http://localhost:3001/get_user_accounts");
+      const res = await api.get("/get_user_accounts");
       setUsers(res.data || []);
     } catch (err) {
       console.error("Error fetching user accounts:", err);
@@ -124,7 +125,7 @@ function AdminUsersAcc() {
     }
 
     try {
-      await axios.post("http://localhost:3001/add_user_account", userData);
+      await api.post("/add_user_account", userData);
       await fetchUsers();
       setShowAddAccModal(false);
       Swal.fire({ icon: 'success', title: 'Created', text: 'Admin account added successfully.' });
@@ -158,7 +159,7 @@ function AdminUsersAcc() {
     }
 
     try {
-      await axios.post(`http://localhost:3001/update_user_account/${selectedUser.id}`, payload);
+      await api.post(`/update_user_account/${selectedUser.id}`, payload);
       await fetchUsers();
       setSelectedUser(null);
       setShowUpdateAccModal(false);
@@ -192,7 +193,7 @@ function AdminUsersAcc() {
     if (!result.isConfirmed) return;
 
     try {
-      await axios.delete(`http://localhost:3001/delete_user_account/${id}`);
+      await api.delete(`/delete_user_account/${id}`);
       await fetchUsers();
       Swal.fire({ icon: 'success', title: 'Deleted', text: 'Admin account was removed.' });
     } catch (err) {

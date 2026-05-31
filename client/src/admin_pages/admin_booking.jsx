@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
+import api from "../api";
 import Swal from 'sweetalert2';
 import emailjs from "@emailjs/browser";
 import "../admincss/admin_boking.css";
@@ -32,7 +32,7 @@ function AdminBooking() {
     useEffect(() => {
         const fetchBookings = async () => {
             try {
-                const res = await axios.get('http://localhost:3001/get_reservations');
+                const res = await api.get('/get_reservations');
                 setBookings(res.data);
             } catch (err) {
                 console.error("Error fetching bookings:", err);
@@ -67,7 +67,7 @@ function AdminBooking() {
             }
 
             // Update reservation status
-            await axios.post(`http://localhost:3001/update_reservation/${id}`, { status: 'confirmed' });
+            await api.post(`/update_reservation/${id}`, { status: 'confirmed' });
 
             // Prepare email data
             const templateParams = {
@@ -94,7 +94,7 @@ function AdminBooking() {
             }
 
             // Refetch bookings
-            const res = await axios.get('http://localhost:3001/get_reservations');
+            const res = await api.get('/get_reservations');
             setBookings(res.data);
             localStorage.setItem('dashboardRefreshTrigger', Date.now().toString());
         } catch (err) {
@@ -116,8 +116,8 @@ function AdminBooking() {
         if (!result.isConfirmed) return;
 
         try {
-            await axios.post(`http://localhost:3001/update_reservation/${id}`, { status: 'cancelled' });
-            const res = await axios.get('http://localhost:3001/get_reservations');
+            await api.post(`/update_reservation/${id}`, { status: 'cancelled' });
+            const res = await api.get('/get_reservations');
             setBookings(res.data);
             localStorage.setItem('dashboardRefreshTrigger', Date.now().toString());
             Swal.fire({ icon: 'success', title: 'Cancelled', text: 'Booking cancelled successfully.' });
@@ -200,9 +200,9 @@ function AdminBooking() {
                                       <Link to="/Profile">
                                           <div className="dasboard-admin-status-content">
                                               <h1>System admin</h1>
-                                              <p className="admin-status ">admin</p>
+                                                  <p className="admin-status ">{adminData.role}</p>
                                           </div>
-                                          <div className="dasboard-admin-profile"> Ap </div>
+                                              <div className="dasboard-admin-profile">{adminData.name.charAt(0).toUpperCase()}</div>
                                       </Link>
                                   </div>
                             </ul>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import axios from "axios";
+import api from "../api";
 import Swal from 'sweetalert2';
 import "../Modalscss/book_reservation_modal.css";
 
@@ -120,7 +120,7 @@ function BookReservationModal({ showModal, setShowModal, refreshData, roomId, ro
         const normalizedPrice = roomPrice ? parseFloat(String(roomPrice).replace(/,/g, '')) : null;
 
         try {
-            const response = await axios.post('http://localhost:3001/add_reservation', {
+            const response = await api.post('/add_reservation', {
                 ...values,
                 room_id: roomId,
                 room_price: normalizedPrice,
