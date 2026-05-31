@@ -94,6 +94,19 @@ function AdminDashboard() {
           (booking.res_status || "").toLowerCase() === "pending"
       ).length;
 
+      const totalGuestArrivals = guestData.reduce((sum, guest) => {
+        const guestCount = Number(guest.number_of_guests || guest.num_guests || 0);
+        return sum + (Number.isNaN(guestCount) ? 0 : guestCount);
+      }, 0);
+
+      const totalBookingGuests = bookingData.reduce((sum, booking) => {
+        if ((booking.res_status || "").toLowerCase() !== "confirmed") {
+          return sum;
+        }
+        const bookingCount = Number(booking.num_guests || 0);
+        return sum + (Number.isNaN(bookingCount) ? 0 : bookingCount);
+      }, 0);
+
       setStats({
         total_revenue: guestRevenue + bookingRevenue,
         todays_sales: todaysSales,
@@ -101,7 +114,7 @@ function AdminDashboard() {
         total_rooms: roomData.length,
         todays_checkins: todaysCheckins,
         pending_bookings: pendingBookings,
-        total_guests: guestData.length
+        total_guests: totalGuestArrivals + totalBookingGuests
       });
     } catch (err) {
       console.error("Error fetching dashboard stats:", err);
