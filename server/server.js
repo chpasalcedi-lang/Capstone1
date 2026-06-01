@@ -247,9 +247,7 @@ app.post('/update_user_account/:id', async (req, res) => {
     const encryptedEmail = req.body.email ? encrypt(req.body.email) : null;
     const hashedPassword = req.body.password ? bcrypt.hashSync(req.body.password, 10) : null;
 
-    const sql = `
-        UPDATE admins
-        SET
+    const sql = `UPDATE admins SET
             name = COALESCE($1, name),
             email = COALESCE($2, email),
             role = COALESCE(NULLIF($3, ''), role),
